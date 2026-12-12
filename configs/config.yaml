@@ -1,0 +1,93 @@
+# Configuration centrale — Personal Knowledge & Reasoning Agent (M3 → M15)
+# Toute valeur peut être surchargée par variable d'environnement PKA_<SECTION>__<CLE> (ex. PKA_LLM__BACKEND=extractive).
+paths:
+  project_root: null                 # démo locale : dossier du projet (fixé automatiquement par webapp/server.py)
+  m2_output_dir: data/module2_output # chunks M2 du run Kaggle (importés par webapp/kaggle_import.py)
+  artifacts_dir: artifacts
+  benchmark_file: benchmark/benchmark_questions.json
+
+embeddings:
+  model_name: BAAI/bge-m3
+  local_model_dir: null            # chemin d'un modèle déjà téléchargé (Kaggle sans Internet : ajouter en dataset)
+  text_field: text_for_embedding   # recommandé par le Module 2 (contexte + texte)
+  batch_size: 16
+  max_length: 512
+  fp16: true
+  device: auto                     # auto = GPU si ≥ 2 Go libres (RTX 2050 : oui), sinon CPU
+  allow_fallback: true             # si bge-m3 est indisponible : LSA (TF-IDF + SVD), signalé WARN partout
+  fallback_dim: 256
+  checkpoint_every: 64
+
+retrieval:
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  rrf_k: 60
+  candidate_k: 50
+  top_k: 10
+  neighbor_top_n: 3
+  neighbor_decay: 0.85
+
+reranker:
+  model_name: BAAI/bge-reranker-v2-m3
+  local_model_dir: null
+  batch_size: 16
+  max_length: 512
+  fp16: true
+  device: cpu                      # PC 4 Go de VRAM : la carte est réservée à bge-m3 + Qwen (Ollama) ; reranker sur CPU
+  allow_fallback: true             # repli lexical (signalé)
+  apply_fallback_reorder: false    # le repli lexical DÉGRADE le MRR (mesuré en M15) : ordre hybride conservé
+  min_chars: 20
+  max_ocr_noise: 0.45
+
+ooc:
+  model_file: artifacts/reports/ooc_calibration.json
+
+knowledge_graph:
+  min_concept_df: 2
+  max_concepts_per_doc: 60
+  cooccurrence_min_count: 3
+  cooccurrence_min_npmi: 0.35
+  similar_to_threshold: 0.80
+  similar_to_top_k: 3
+
+context:
+  token_budget: 2500
+  max_evidence: 8
+  max_per_document: 4
+  graph_facts: 10
+
+llm:
+  backend: ollama                  # démo PC : Ollama (qwen2.5:3b quantifié 4 bits ≈ 2 Go) | auto | transformers | extractive
+  model_name: Qwen/Qwen2.5-3B-Instruct
+  api_model: qwen2.5:3b            # même modèle que sur Kaggle (Qwen2.5-3B-Instruct), version GGUF Q4_K_M d'Ollama
+  num_ctx: 6144                    # contexte explicite (≥ budget RAG 2500 + prompt + réponse) ; le défaut d'Ollama tronquerait le contexte
+  keep_alive: 30m
+  local_model_dir: null
+  max_new_tokens: 512
+  temperature: 0.0                 # 0 = décodage glouton : réponses reproductibles d'un run à l'autre
+  api_base: http://localhost:11434
+  timeout_s: 240
+
+agents:
+  node_timeout_s: 240              # PC portable : génération Ollama plus lente que sur T4
+  use_langgraph: true
+
+citations:
+  support_threshold: 0.5
+  min_supported_ratio: 0.5
+  semantic_threshold: 0.67         # calibré sur le run Kaggle v2.1 (validation 0,958) ; cosinus bge-m3 affirmation↔phrase source (utilisé seulement avec un embedder neuronal)
+
+memory:
+  db_file: artifacts/memory.sqlite
+  max_turns: 20
+
+api:
+  database_url: null               # PKA_DATABASE_URL, ex. postgresql+psycopg://user:pwd@host/pka ; défaut SQLite
+  storage_dir: artifacts/storage
+
+neo4j:
+  database: neo4j
+  batch_size: 500
+
+ocr:
+  light_engine: auto               # nouveaux documents sur PC : auto (RapidOCR puis Tesseract) | rapidocr | tesseract | none

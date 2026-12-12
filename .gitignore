@@ -1,0 +1,45 @@
+# secrets
+.env
+.env.*
+*.pem
+*.key
+
+# python / node
+venv/
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.ipynb_checkpoints/
+
+# gros fichiers / donnees personnelles (a adapter)
+models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+data/
+uploads/
+documents/
+*.log
+# secrets
+.env
+.env.*
+!configs/neo4j.example.env
+artifacts/.jwt_secret
+*.sqlite
+
+# editeur
+.history/
+
+# donnees generees / personnelles / lourdes
+artifacts/
+*.npz
+*.faiss
+*.gguf
+*.safetensors
+
+# python
+.venv/
+__pycache__/
+*.pyc
